@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+/* Design tokens. Direction: plain-spoken, exact, a little warm.
+   World: the paper ledger and the forecast sheet. Neutrals are warm paper,
+   the accent is a deep sea-area teal used for odds, selection and key figures. */
+@theme {
+  --color-page: #f7f4ee;
+  --color-card: #fdfbf7;
+  --color-raised: #efe9df;
+  --color-fg: #1f1b16;
+  --color-fg2: #5e554a;
+  --color-fg3: #7b7266;
+  --color-line: rgb(31 27 22 / 0.09);
+  --color-accent: #0f6b62;
+  --color-accent-soft: #e3efec;
+  --color-pos: #16a34a;
+  --color-neg: #dc2626;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-fg);
+  font-feature-settings: "tnum";
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@utility card {
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  padding: 24px;
+}
+@utility btn {
+  display: inline-flex;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  background: var(--color-fg);
+  padding: 0 20px;
+  font-weight: 500;
+  color: var(--color-card);
+  transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+  &:hover { background: #3a332b; }
+  &:active { transform: scale(0.98); }
+  &:disabled { opacity: 0.4; pointer-events: none; }
+}
+@utility btn-ghost {
+  display: inline-flex;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  padding: 0 20px;
+  font-weight: 500;
+  color: var(--color-fg);
+  transition: border-color 150ms var(--ease-out);
+  &:hover { border-color: rgb(31 27 22 / 0.24); }
+}
+@utility input {
+  width: 100%;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  padding: 0 12px;
+  color: var(--color-fg);
+  outline: none;
+  transition: border-color 150ms var(--ease-out);
+  &:focus { border-color: var(--color-accent); }
+}
+@utility label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--color-fg2);
+}
+@utility meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-fg3);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: rise 400ms var(--ease-out) both; }
