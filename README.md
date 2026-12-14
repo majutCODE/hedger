@@ -1,0 +1,20 @@
+# Hedger
+
+Clickable prototype of an outcome-hedging hub for UK SMEs. Businesses profile their risks, see matched prediction-market contracts (weather, rates and FX, politics and policy), size a hedge, and check out in GBP or stablecoin. All data is mock; no orders or payments.
+
+## Run
+
+```bash
+npm install
+npm run dev
+```
+
+Deploys to Vercel as a standard Next.js app.
+
+## Structure
+
+- `lib/markets.ts` mock venue data and pricing. Swap these functions for live venue adapters.
+- `lib/store.tsx` client state (profile, draft hedge, positions) in localStorage.
+- `app/` screens: landing, `/profile`, `/markets`, `/hedge/[id]`, `/checkout`, `/portfolio`.
+
+UI follows the [unslop](https://github.com/heydamir/unslop) guidance by Damir Sokolovsky (CC BY 4.0).
