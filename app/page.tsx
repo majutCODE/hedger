@@ -1,105 +1,86 @@
 import Link from "next/link";
-import { CloudRain, Landmark, Scale } from "lucide-react";
-import Contours from "@/components/Contours";
-import { Rosette } from "@/components/Guilloche";
 import Hero from "@/components/Hero";
-import RiskMap from "@/components/RiskMap";
+import Outlook from "@/components/Outlook";
+import SampleNote from "@/components/SampleNote";
+import { buildLegs, cap, gbp, getMarket, getMarkets, inkOf, totals, type Ink } from "@/lib/markets";
 
-const compare = [
-  ["Business insurance", "Weather and policy shocks usually excluded, claims need a loss adjuster", "Pays on a published figure, like Met Office rainfall, with no claim to prove"],
-  ["Parametric cover", "Also pays on a measured trigger, usually arranged through a broker for one type of risk", "Weather, rates, currency and policy in one place, priced on screen"],
-  ["Bank FX and rate hedges", "Built for larger firms, with credit checks and minimum sizes", "Sized to the exposure you have, from a few hundred pounds"],
-  ["Doing nothing", "One wet summer or rate rise can take the year's margin", "A known, capped cost for a defined outcome"],
+const m = getMarket("gbpusd-120")!;
+const legs = buildLegs(m, "single", 1, (x) => m.loss.at(120000, x));
+const t = totals(legs);
+
+const reading = [
+  ["The amount", `You choose it, to match what the event would cost you. This importer would pay about ${gbp(t.maxPayout)} more for its stock.`],
+  ["The trigger", "One published figure on one date. If it is met you are paid in full, and there is no claim to argue."],
+  ["The cost", "You pay it once, on the day you buy. It is the most you can lose, and you can sell the note early."],
+  ["The source", "A body neither side controls, such as the Met Office, the Bank of England or HM Treasury."],
 ];
 
-const steps = [
-  ["Profile your risk", "Sector, region and the costs that keep you up at night"],
-  ["See matched contracts", "We scan venues for contracts tied to those risks"],
-  ["Size the hedge", "Test each outcome, then choose how much loss to cover"],
-  ["Get paid if it happens", "Payout settles in pounds or stablecoin"],
+const today = [
+  ["Your insurance", "Covers damage. A quiet till after three weeks of rain is usually your problem.", "Pays on the rainfall figure, whether or not anything broke."],
+  ["Parametric cover", "Also pays on a measured trigger, but usually through a broker and for one kind of risk.", "Weather, currency, rates and policy, priced on the page."],
+  ["Your bank", "Sells currency and rate hedges to larger firms, with credit checks and minimum sizes.", "Starts at whatever you stand to lose, even a few hundred pounds."],
+  ["Doing nothing", "Costs nothing in a good year. A bad one can take the season's profit.", "A known cost, paid up front."],
 ];
 
-const cats = [
-  { icon: CloudRain, t: "Weather", slug: "weather", d: "Summer rainfall, heatwaves, named storms, hard frosts" },
-  { icon: Landmark, t: "Rates and FX", slug: "rates-fx", d: "Bank Rate, CPI, GBP/USD, GBP/EUR, Brent crude" },
-  { icon: Scale, t: "Politics and policy", slug: "policy", d: "National Living Wage, employer NICs, business rates" },
-];
+const groups: [Ink, string][] = [["weather", "Weather"], ["money", "Money"], ["policy", "Policy"]];
 
 export default function Home() {
   return (
-    <div className="space-y-24">
+    <>
       <Hero />
 
-      <section className="relative isolate">
-        <div aria-hidden className="fade-ends absolute -inset-y-12 left-1/2 -z-10 w-screen -translate-x-1/2 opacity-75">
-          <div className="clear-left h-full"><Contours seed={913} /></div>
-        </div>
-        <h2 className="text-2xl font-medium">Risks where you trade</h2>
-        <p className="mb-8 mt-2 text-fg2">Pick a region to see its local events and how likely each one is</p>
-        <RiskMap />
-      </section>
+      <section className="wrap py-16 md:py-24"><Outlook /></section>
 
-      <section>
-        <h2 className="text-2xl font-medium">How it works</h2>
-        <ol className="mt-8 grid gap-8 md:grid-cols-4">
-          {steps.map(([t, d], i) => (
-            <li key={t} className="border-t border-line pt-4">
-              <span className="meta">0{i + 1}</span>
-              <div className="mt-2 font-medium">{t}</div>
-              <p className="mt-1 text-sm text-fg2">{d}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section>
-        <h2 className="text-2xl font-medium">What you have today, and what changes</h2>
-        <div className="mt-8 overflow-hidden rounded-xl border border-line bg-card">
-          <dl className="text-sm md:hidden">
-            {compare.map(([a, b, c]) => (
-              <div key={a} className="border-b border-line p-5 last:border-0">
-                <dt className="font-medium">{a}</dt>
-                <dd className="mt-2 text-fg2">Today: {b}</dd>
-                <dd className="mt-2">With Hedger: {c}</dd>
-              </div>
-            ))}
-          </dl>
-          <table className="hidden w-full text-sm md:table">
-            <thead className="text-left text-fg3">
-              <tr className="border-b border-line">
-                <th className="w-1/5 px-6 py-3 font-normal">Current option</th>
-                <th className="px-6 py-3 font-normal">Today</th>
-                <th className="px-6 py-3 font-normal">With Hedger</th>
-              </tr>
-            </thead>
-            <tbody>
-              {compare.map(([a, b, c]) => (
-                <tr key={a} className="border-b border-line last:border-0">
-                  <td className="px-6 py-4 font-medium">{a}</td>
-                  <td className="px-6 py-4 text-fg2">{b}</td>
-                  <td className="px-6 py-4">{c}</td>
-                </tr>
+      <section className="bg-[#eceeec]">
+        <div className="wrap grid gap-10 py-16 md:py-24 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
+          <div className="lg:sticky lg:top-10 lg:self-start">
+            <SampleNote />
+          </div>
+          <div>
+            <h2 className="title">What you are buying is a promise, and it fits on one note</h2>
+            <dl className="mt-8">
+              {reading.map(([k, v]) => (
+                <div key={k} className="border-t border-line py-5">
+                  <dt className="text-lg font-medium">{k}</dt>
+                  <dd className="mt-1 max-w-[34rem] text-fg2">{v}</dd>
+                </div>
               ))}
-            </tbody>
-          </table>
+            </dl>
+          </div>
         </div>
       </section>
 
-      <section>
-        <h2 className="text-2xl font-medium">What you can hedge</h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {cats.map(({ icon: Icon, t, d, slug }) => (
-            <Link key={t} href={`/markets?type=${slug}`} className="card group relative isolate overflow-hidden transition-colors hover:border-[rgb(31_27_22/0.24)]">
-              <div aria-hidden className="clear-left absolute inset-0 -z-10 opacity-50 transition-opacity duration-500 group-hover:opacity-100">
-                {slug === "weather" ? <Contours seed={77} /> : <Rosette className="absolute -right-16 -top-16 w-56" />}
-              </div>
-              <Icon size={18} strokeWidth={1.5} className="text-fg3" />
-              <div className="mt-4 font-medium">{t}</div>
-              <p className="mt-1 text-sm text-fg2">{d}</p>
-            </Link>
+      <section className="wrap py-16 md:py-24">
+        <h2 className="title max-w-[18em]">You have probably been covering this yourself</h2>
+        <div className="mt-10 hidden grid-cols-[1fr_1.4fr_1.4fr] gap-x-12 pb-3 text-fg2 md:grid" aria-hidden>
+          <span /><span>What you have now</span><span>With a note</span>
+        </div>
+        <dl>
+          {today.map(([k, now, then]) => (
+            <div key={k} className="grid gap-x-12 gap-y-2 border-t border-line py-6 md:grid-cols-[1fr_1.4fr_1.4fr]">
+              <dt className="text-xl font-medium">{k}</dt>
+              <dd className="text-fg2">{now}</dd>
+              <dd className="font-medium"><span className="font-normal text-fg2 md:hidden">With a note: </span>{then}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="wrap pb-16 md:pb-24">
+        <h2 className="title">{getMarkets().length} things you can cover today</h2>
+        <div className="mt-10 grid gap-10 md:grid-cols-[1.25fr_1fr_0.8fr] md:gap-0">
+          {groups.map(([ink, name]) => (
+            <div key={ink} data-ink={ink} className="md:pr-10">
+              <h3 className="border-t-[6px] border-ink pt-3 text-xl font-medium text-ink">{name}</h3>
+              <ul className="mt-4 space-y-3">
+                {getMarkets().filter((x) => inkOf(x) === ink).map((x) => (
+                  <li key={x.id}><Link href={`/hedge/${x.id}`} className="leading-snug underline-offset-4 hover:underline">{cap(x.when)}</Link></li>
+                ))}
+              </ul>
+            </div>
           ))}
         </div>
       </section>
-    </div>
+    </>
   );
 }

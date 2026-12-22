@@ -1,148 +1,98 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Building2, Wallet, ShieldCheck } from "lucide-react";
-import Backdrop, { patternFor, type Pattern } from "@/components/Backdrop";
-import { getMarket, gbp, totals, type Leg } from "@/lib/markets";
-import { today, useStore } from "@/lib/store";
+import Note from "@/components/Note";
+import { gbp, getMarket, inkOf, totals, type Leg } from "@/lib/markets";
+import { today, useStore, type DraftHedge, type Position } from "@/lib/store";
 
 const GBP_USD = 1.28; // mock rate
+const METHODS: { id: Position["settlement"]; name: string; from: string; back: string }[] = [
+  { id: "GBP", name: "Pounds", from: "Business account ending 4821, by Faster Payments", back: "Payouts go back to the same account" },
+  { id: "Stablecoin", name: "USDC", from: "Wallet 0x7a3f…c91e on Ethereum", back: `Payouts go back to the same wallet, at £1 = ${GBP_USD.toFixed(2)} USDC` },
+];
 
 export default function CheckoutPage() {
   const { state, loaded, addPosition } = useStore();
-  const [method, setMethod] = useState<"GBP" | "Stablecoin">("GBP");
+  const [method, setMethod] = useState<Position["settlement"]>("GBP");
   const [agree, setAgree] = useState(false);
   const [placing, setPlacing] = useState(false);
-  const [done, setDone] = useState<{ title: string; payout: number; cost: number; stepped: boolean; pattern: Pattern } | null>(null);
+  const [done, setDone] = useState<DraftHedge | null>(null); // kept after the saved draft is cleared
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const d = state.draft;
+
+  if (!loaded) return <div className="min-h-screen" />;
+  const d = done ?? state.draft;
   const m = d && getMarket(d.marketId);
-
-  if (!loaded) return <div className="min-h-[640px]" />;
-
-  if (done)
-    return (
-      <>
-        <Backdrop pattern={done.pattern} />
-        <div className="card rise mx-auto max-w-lg text-center" role="status">
-          <svg viewBox="0 0 48 48" className="mx-auto h-12 w-12" aria-hidden>
-            <circle cx="24" cy="24" r="23" className="fill-accent-soft" />
-            <path d="M15 25l6 6 12-13" pathLength={1} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="draw stroke-accent" />
-          </svg>
-          <h1 className="mt-4 text-2xl font-medium">Hedge placed</h1>
-          <p className="mt-2 text-fg2">{done.title}</p>
-          <p className="mt-4">
-            {done.stepped ? "Pays up to " : "Pays "}<span className="font-medium text-accent">{gbp(done.payout)}</span> for {gbp(done.cost, 2)}
-          </p>
-          <Link href="/portfolio" className="btn mt-6">View portfolio</Link>
-          <p className="meta mt-4">Demo only. No payment was taken</p>
-        </div>
-      </>
-    );
-
   if (!d || !m)
     return (
-      <div className="card mx-auto max-w-lg text-center">
-        <p className="text-fg2">Nothing to check out yet</p>
-        <Link href="/markets" className="btn mt-4">Browse contracts</Link>
+      <div className="wrap py-20">
+        <h1 className="title">You haven&apos;t picked a note yet</h1>
+        <Link href="/markets" className="btn mt-8">See the risks</Link>
       </div>
     );
 
   const legs: Leg[] = d.legs.filter((l) => l.contracts > 0);
   const t = totals(legs);
-  const usdc = t.cost * GBP_USD;
-  const venues = [...new Set(legs.flatMap((l) => l.fills.map((f) => f.venue)))];
+  const total = method === "GBP" ? gbp(t.cost, 2) : `${(t.cost * GBP_USD).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`;
 
   const confirm = () => {
     setPlacing(true);
     timer.current = setTimeout(() => {
+      setDone(d);
       addPosition({
         id: "pos-" + Date.now(),
         marketId: m.id,
         legs: legs.map(({ strike, label, contracts }) => ({ strike, label, contracts })),
-        venues,
+        venues: [...new Set(legs.flatMap((l) => l.fills.map((f) => f.venue)))],
         cost: t.cost,
         settlement: method,
         opened: today(),
       });
-      setDone({ title: m.title, payout: t.maxPayout, cost: t.cost, stepped: legs.length > 1, pattern: patternFor(m.category) });
       window.scrollTo({ top: 0 });
     }, 700);
   };
 
-  const opt = (k: "GBP" | "Stablecoin", Icon: typeof Wallet, title: string, sub: string) => (
-    <button
-      onClick={() => setMethod(k)}
-      aria-pressed={method === k}
-      className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors ${method === k ? "border-accent bg-accent-soft" : "border-line hover:border-[rgb(31_27_22/0.24)]"}`}
-    >
-      <Icon size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-fg2" />
-      <span>
-        <span className="block font-medium">{title}</span>
-        <span className="block text-sm text-fg2">{sub}</span>
-      </span>
-    </button>
-  );
-
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-[1fr_360px]">
-      <Backdrop pattern={patternFor(m.category)} />
-      <div className="space-y-6">
-        <h1 className="text-[32px] font-medium leading-tight">Checkout</h1>
-        <div className="card space-y-4">
-          <h2 className="font-medium">Pay and settle in</h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            {opt("GBP", Building2, "Pounds sterling", "Open Banking or Faster Payments. Payouts to your business account")}
-            {opt("Stablecoin", Wallet, "Stablecoin", "USDC to a verified business wallet. Payouts on-chain")}
-          </div>
-          {method === "GBP" ? (
-            <div className="rounded-lg bg-raised p-4 text-sm">
-              <div className="flex justify-between"><span className="text-fg2">Pay from</span><span>Business current account ···· 4821</span></div>
-              <div className="mt-2 flex justify-between"><span className="text-fg2">Arrives</span><span>Instantly via Faster Payments</span></div>
-            </div>
-          ) : (
-            <div className="rounded-lg bg-raised p-4 text-sm">
-              <div className="flex justify-between"><span className="text-fg2">Network</span><span>Ethereum mainnet</span></div>
-              <div className="mt-2 flex justify-between"><span className="text-fg2">Wallet</span><span className="font-mono">0x7a3f…c91e</span></div>
-              <div className="mt-2 flex justify-between"><span className="text-fg2">Rate</span><span className="font-mono">£1 = {GBP_USD.toFixed(2)} USDC</span></div>
-            </div>
-          )}
+    <div data-ink={inkOf(m)} className="min-h-[calc(100svh-64px)] bg-[#eceeec]">
+      <div className="wrap grid gap-12 py-10 md:py-20 lg:grid-cols-[1.1fr_1fr] lg:gap-20">
+        <div className="lg:order-1">
+          <Note m={m} to={state.profile?.business ?? "your business"} legs={legs} amount={t.maxPayout} cost={t.cost}
+            stamp={done ? `Bought ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : undefined} />
         </div>
-        <div className="card space-y-3">
-          <h2 className="flex items-center gap-2 font-medium"><ShieldCheck size={18} strokeWidth={1.5} className="text-fg3" /> Business verification</h2>
-          <p className="text-sm text-fg2">
-            Live accounts complete KYB once: Companies House number, directors and source of funds.
-            Skipped in this prototype.
-          </p>
-          <label className="flex items-start gap-3 text-sm">
-            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 accent-accent" />
-            <span className="text-fg2">I understand this hedge can expire worthless and the premium is not refundable</span>
-          </label>
-        </div>
-      </div>
 
-      <aside className="card h-fit space-y-4 md:mt-[60px]">
-        <p className="meta">Order summary</p>
-        <p className="font-medium leading-snug">{m.title}</p>
-        <dl className="space-y-2 border-t border-line pt-4 text-sm">
-          {legs.length > 1 && legs.map((l) => (
-            <div key={l.label} className="flex justify-between gap-4"><dt className="text-fg2">{l.label}</dt><dd className="font-mono">+{gbp(l.contracts)}</dd></div>
-          ))}
-          <div className="flex justify-between gap-4"><dt className="text-fg2">Routed to</dt><dd className="text-right">{venues.join(", ")}</dd></div>
-          <div className="flex justify-between"><dt className="text-fg2">Premium</dt><dd className="font-mono">{gbp(t.premium, 2)}</dd></div>
-          <div className="flex justify-between"><dt className="text-fg2">Broker fee</dt><dd className="font-mono">{gbp(t.fee, 2)}</dd></div>
-          <div className="flex justify-between"><dt className="text-fg2">{legs.length > 1 ? "Highest payout" : "Payout if it happens"}</dt><dd className="font-mono text-accent">{gbp(t.maxPayout)}</dd></div>
-        </dl>
-        <div className="flex items-baseline justify-between border-t border-line pt-4">
-          <span className="text-fg2">Total</span>
-          <span className="text-2xl font-medium">
-            {method === "GBP" ? gbp(t.cost, 2) : `${usdc.toLocaleString("en-GB", { maximumFractionDigits: 2, minimumFractionDigits: 2 })} USDC`}
-          </span>
-        </div>
-        <button className="btn w-full" disabled={!agree || placing} onClick={confirm}>{placing ? "Placing hedge" : "Place hedge"}</button>
-        <p className="meta">Demo only. No payment is taken</p>
-      </aside>
+        {done ? (
+          <div role="status" className="lg:order-2">
+            <h1 className="title">It&apos;s yours. If it happens, we pay you</h1>
+            <p className="mt-4 text-lg text-fg2">There is nothing more to do. We check the published figure on the day and pay you if it was met. You can sell the note early if your plans change.</p>
+            <Link href="/portfolio" className="btn mt-8">See my notes</Link>
+            <p className="mt-6 text-fg2">This is a demo, so no payment was taken.</p>
+          </div>
+        ) : (
+          <div className="lg:order-2">
+            <h1 className="title">Pay {total}</h1>
+            <fieldset className="mt-8">
+              <legend className="sr-only">Pay with</legend>
+              {METHODS.map((o) => (
+                <label key={o.id} className="flex cursor-pointer gap-4 border-t border-line py-5">
+                  <input type="radio" name="method" checked={method === o.id} onChange={() => setMethod(o.id)} className="mt-1 h-5 w-5 shrink-0 accent-ink" />
+                  <span>
+                    <span className="block text-lg font-medium">{o.name}</span>
+                    <span className="block text-fg2">{o.from}. {o.back}.</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <label className="flex cursor-pointer gap-4 border-y border-line py-5">
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-ink" />
+              <span>I understand that if it doesn&apos;t happen, the note pays nothing and I don&apos;t get this money back</span>
+            </label>
+            <button className="btn mt-8 w-full text-lg" disabled={!agree || placing} onClick={confirm}>{placing ? "Buying the note" : "Buy the note"}</button>
+            <p className="mt-6 text-fg2">
+              This is a demo, so no payment is taken. A live account would first check your Companies House number, directors and source of funds.
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

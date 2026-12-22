@@ -48,7 +48,7 @@ const EXAMPLES: Position[] = [
   {
     id: "example-2",
     marketId: "uk-july-rain",
-    legs: [{ strike: 120, label: "July rainfall above 120%", contracts: 25000 }],
+    legs: [{ strike: 120, label: "July rain above 120%", contracts: 25000 }],
     venues: ["Albion Predict"],
     cost: 5075,
     settlement: "Stablecoin",

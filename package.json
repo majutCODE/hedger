@@ -15,8 +15,8 @@
   },
   "homepage": "https://github.com/majutcode/hedger#readme",
   "dependencies": {
-    "geist": "^1.10.0",
-    "lucide-react": "^1.91.0",
+    "@fontsource-variable/bodoni-moda": "^5.3.1",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

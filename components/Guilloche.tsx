@@ -74,7 +74,7 @@ function Ring({ spec, draw }: { spec: RingSpec; draw: (typeof DRAW)[number] }) {
 // Banknote rosette: nested rings turning against each other
 export function Rosette({ className = "" }: { className?: string }) {
   return (
-    <div aria-hidden className={`pointer-events-none aspect-square text-accent ${className}`}>
+    <div aria-hidden className={`pointer-events-none aspect-square ${className}`}>
       {RINGS.map((s, i) => <Ring key={i} spec={s} draw={DRAW[i]} />)}
     </div>
   );
@@ -102,7 +102,7 @@ const weave = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
 export function Band({ className = "" }: { className?: string }) {
   const ref = useDrawing(weave);
   return (
-    <div aria-hidden className={`pointer-events-none overflow-hidden text-accent ${className}`}>
+    <div aria-hidden className={`pointer-events-none overflow-hidden ${className}`}>
       <canvas ref={ref} className="slide block h-full w-[calc(100%+480px)] max-w-none" />
     </div>
   );

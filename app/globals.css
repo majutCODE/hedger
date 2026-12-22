@@ -1,134 +1,131 @@
 @import "tailwindcss";
+@import "@fontsource-variable/schibsted-grotesk";
+@import "@fontsource-variable/bodoni-moda/opsz.css";
 
-/* Design tokens. Direction: plain-spoken, exact, a little warm.
-   World: the paper ledger and the forecast sheet. Neutrals are warm paper,
-   the accent is a deep sea-area teal used for odds, selection and key figures. */
-@theme {
-  --color-page: #f7f4ee;
-  --color-card: #fdfbf7;
-  --color-raised: #efe9df;
-  --color-fg: #1f1b16;
-  --color-fg2: #5e554a;
-  --color-fg3: #6b6257;
-  --color-line: rgb(31 27 22 / 0.09);
-  --color-accent: #0f6b62;
-  --color-accent-soft: #e3efec;
-  --color-pos: #15803d;
-  --color-neg: #c22020;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+/* Direction: plain-spoken, exact, dry. World: the forecast chart and the security printer.
+   A hedge is a printed note, and each topic has its own ink. */
+@theme inline {
+  --color-page: #fbfbf9;
+  --color-fg: #15191c;
+  --color-fg2: #50585d;
+  --color-fg3: #6a7378;
+  --color-line: rgb(21 25 28 / 0.14);
+  --color-ink: var(--ink);
+  --color-tint: var(--tint);
+  --color-wash: var(--wash);
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-note: "Bodoni Moda Variable", "Bodoni 72", Georgia, serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+:root, [data-ink="money"] { --ink: #0b5f56; --tint: #e2efeb; --wash: #a9cfc7; }
+[data-ink="weather"] { --ink: #1c4f7c; --tint: #e3edf5; --wash: #a8c6de; }
+[data-ink="policy"] { --ink: #8c2f39; --tint: #f6e7e6; --wash: #e0b3b2; }
 
 body {
   overflow-x: clip;
   background: var(--color-page);
   color: var(--color-fg);
-  font-feature-settings: "tnum";
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
-@utility card {
-  border-radius: 12px;
-  border: 1px solid var(--color-line);
-  background: var(--color-card);
-  padding: 20px;
-  @media (width >= 48rem) { padding: 24px; }
+@utility wrap {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 1280px;
+  padding-inline: 20px;
+  @media (width >= 48rem) { padding-inline: 40px; }
+}
+@utility display {
+  font-size: clamp(34px, 5.2vw, 68px);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+@utility title {
+  font-size: clamp(28px, 3.4vw, 44px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+/* Sentences with blanks to fill in, used for every form */
+@utility sentence {
+  font-size: clamp(22px, 2.5vw, 32px);
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+}
+@utility link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-thickness 150ms var(--ease-out);
+  &:hover { text-decoration-thickness: 2px; }
 }
 @utility btn {
   display: inline-flex;
-  height: 44px;
+  min-height: 48px;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  white-space: nowrap;
-  border-radius: 8px;
-  background: var(--color-fg);
-  padding: 0 20px;
+  border-radius: 4px;
+  background: var(--ink);
+  padding: 0 24px;
   font-weight: 500;
-  color: var(--color-card);
+  color: #fff;
   transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
-  &:hover { background: #3a332b; }
+  &:hover { background: color-mix(in srgb, var(--ink) 84%, #000); }
   &:active { transform: scale(0.98); }
-  &:disabled { opacity: 0.4; pointer-events: none; }
+  &:disabled { opacity: 0.45; pointer-events: none; }
 }
-@utility btn-ghost {
-  display: inline-flex;
-  height: 44px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  white-space: nowrap;
-  border-radius: 8px;
-  border: 1px solid var(--color-line);
-  background: var(--color-card);
-  padding: 0 20px;
-  font-weight: 500;
-  color: var(--color-fg);
-  transition: border-color 150ms var(--ease-out);
-  &:hover { border-color: rgb(31 27 22 / 0.24); }
-}
-@utility input {
+
+/* Coloured fields change ink when the topic changes */
+.field { background: var(--ink); color: #fff; transition: background-color 600ms var(--ease-out); }
+
+/* A slider drawn as an instrument scale: a needle over a ruler */
+.needle {
+  appearance: none;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 40px;
-  border-radius: 8px;
-  border: 1px solid var(--color-line);
-  background: var(--color-card);
-  padding: 0 12px;
-  color: var(--color-fg);
-  transition: border-color 150ms var(--ease-out);
-  &:focus { border-color: var(--color-accent); }
+  height: 100%;
+  margin: 0;
+  background: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  outline-offset: 6px;
 }
-@utility label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 14px;
-  color: var(--color-fg2);
+.needle::-webkit-slider-runnable-track { height: 100%; }
+.needle::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 100%;
+  border: 0;
+  background: radial-gradient(circle 13px at 50% 14px, currentColor 12.5px, transparent 13px),
+    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
 }
-@utility meta {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--color-fg3);
+.needle::-moz-range-track { height: 100%; background: none; }
+.needle::-moz-range-thumb {
+  width: 28px;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(circle 13px at 50% 14px, currentColor 12.5px, transparent 13px),
+    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
 }
 
-@keyframes rise {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-.rise { animation: rise 400ms var(--ease-out) both; }
-
-/* Background patterns. Slow enough to notice only when you look for it. */
+/* Patterns move slowly enough to notice only when you look for it */
 @keyframes turn { to { rotate: 360deg; } }
 .turn { animation: turn 400s linear infinite; }
 @keyframes slide { to { translate: -480px 0; } }
 .slide { animation: slide 120s linear infinite; }
-@keyframes fade-in { from { opacity: 0; } }
-.fade-in { animation: fade-in 700ms var(--ease-out); }
 
-/* Masks keep the lines faint behind text */
-.fade-down { mask-image: linear-gradient(#000 45%, transparent); }
-.fade-ends { mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
-.clear-left { mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.15) 40%, rgb(0 0 0 / 0.4)); }
-.clear-text { mask-image: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.2) 72px, rgb(0 0 0 / 0.2) 500px, #000 610px); }
-@media (width >= 48rem) {
-  .clear-left { mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.18) 45%, #000 80%); }
-  .clear-text { mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.2) 44%, #000 56%); }
-}
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.rise { animation: rise 400ms var(--ease-out); }
 
-/* Odds ticks fill left to right, like a gauge settling */
-@keyframes tick {
-  from { transform: scaleY(0.3); opacity: 0; }
-  to { transform: none; opacity: 1; }
-}
-.tick { animation: tick 240ms var(--ease-out) both; }
-
-@keyframes draw { to { stroke-dashoffset: 0; } }
-.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 420ms var(--ease-out) 120ms forwards; }
+@keyframes stamp { from { opacity: 0; transform: rotate(-7deg) scale(1.25); } }
+.stamp { transform: rotate(-7deg); animation: stamp 260ms var(--ease-out) 200ms backwards; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
