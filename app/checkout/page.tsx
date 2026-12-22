@@ -1,20 +1,41 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Building2, Wallet, ShieldCheck } from "lucide-react";
-import { getMarket, gbp, quoteHedge } from "@/lib/markets";
-import { useStore } from "@/lib/store";
+import { getMarket, gbp, totals, type Leg } from "@/lib/markets";
+import { today, useStore } from "@/lib/store";
 
-const GBP_USD = 1.27; // mock rate
+const GBP_USD = 1.28; // mock rate
 
 export default function CheckoutPage() {
-  const { state, addPosition } = useStore();
-  const router = useRouter();
+  const { state, loaded, addPosition } = useStore();
   const [method, setMethod] = useState<"GBP" | "Stablecoin">("GBP");
   const [agree, setAgree] = useState(false);
+  const [placing, setPlacing] = useState(false);
+  const [done, setDone] = useState<{ title: string; payout: number; cost: number; stepped: boolean } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const d = state.draft;
   const m = d && getMarket(d.marketId);
+
+  if (!loaded) return <div className="min-h-[640px]" />;
+
+  if (done)
+    return (
+      <div className="card rise mx-auto max-w-lg text-center" role="status">
+        <svg viewBox="0 0 48 48" className="mx-auto h-12 w-12" aria-hidden>
+          <circle cx="24" cy="24" r="23" className="fill-accent-soft" />
+          <path d="M15 25l6 6 12-13" pathLength={1} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="draw stroke-accent" />
+        </svg>
+        <h1 className="mt-4 text-2xl font-medium">Hedge placed</h1>
+        <p className="mt-2 text-fg2">{done.title}</p>
+        <p className="mt-4">
+          {done.stepped ? "Pays up to " : "Pays "}<span className="font-medium text-accent">{gbp(done.payout)}</span> for {gbp(done.cost, 2)}
+        </p>
+        <Link href="/portfolio" className="btn mt-6">View portfolio</Link>
+        <p className="meta mt-4">Demo only. No payment was taken</p>
+      </div>
+    );
 
   if (!d || !m)
     return (
@@ -24,27 +45,35 @@ export default function CheckoutPage() {
       </div>
     );
 
-  const h = quoteHedge(d.price, d.exposure * d.coverage);
-  const usdc = h.totalCost * GBP_USD;
+  const legs: Leg[] = d.legs.filter((l) => l.contracts > 0);
+  const t = totals(legs);
+  const usdc = t.cost * GBP_USD;
+  const venues = [...new Set(legs.flatMap((l) => l.fills.map((f) => f.venue)))];
 
   const confirm = () => {
-    addPosition({
-      ...d,
-      id: "pos-" + Date.now(),
-      contracts: h.contracts,
-      cost: h.totalCost,
-      settlement: method,
-      opened: new Date().toISOString().slice(0, 10),
-    });
-    router.push("/portfolio");
+    setPlacing(true);
+    timer.current = setTimeout(() => {
+      addPosition({
+        id: "pos-" + Date.now(),
+        marketId: m.id,
+        legs: legs.map(({ strike, label, contracts }) => ({ strike, label, contracts })),
+        venues,
+        cost: t.cost,
+        settlement: method,
+        opened: today(),
+      });
+      setDone({ title: m.title, payout: t.maxPayout, cost: t.cost, stepped: legs.length > 1 });
+      window.scrollTo({ top: 0 });
+    }, 700);
   };
 
   const opt = (k: "GBP" | "Stablecoin", Icon: typeof Wallet, title: string, sub: string) => (
     <button
       onClick={() => setMethod(k)}
+      aria-pressed={method === k}
       className={`flex items-start gap-3 rounded-lg border p-4 text-left transition-colors ${method === k ? "border-accent bg-accent-soft" : "border-line hover:border-[rgb(31_27_22/0.24)]"}`}
     >
-      <Icon size={18} strokeWidth={1.5} className="mt-0.5 text-fg2" />
+      <Icon size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-fg2" />
       <span>
         <span className="block font-medium">{title}</span>
         <span className="block text-sm text-fg2">{sub}</span>
@@ -82,7 +111,7 @@ export default function CheckoutPage() {
             Skipped in this prototype.
           </p>
           <label className="flex items-start gap-3 text-sm">
-            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 accent-[#0f6b62]" />
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 accent-accent" />
             <span className="text-fg2">I understand this hedge can expire worthless and the premium is not refundable</span>
           </label>
         </div>
@@ -92,19 +121,21 @@ export default function CheckoutPage() {
         <p className="meta">Order summary</p>
         <p className="font-medium leading-snug">{m.title}</p>
         <dl className="space-y-2 border-t border-line pt-4 text-sm">
-          <div className="flex justify-between"><dt className="text-fg2">Contracts</dt><dd className="font-mono">{h.contracts.toLocaleString("en-GB")}</dd></div>
-          <div className="flex justify-between"><dt className="text-fg2">Routed to</dt><dd>{d.venue}</dd></div>
-          <div className="flex justify-between"><dt className="text-fg2">Premium</dt><dd className="font-mono">{gbp(h.premium, 2)}</dd></div>
-          <div className="flex justify-between"><dt className="text-fg2">Broker fee</dt><dd className="font-mono">{gbp(h.fee, 2)}</dd></div>
-          <div className="flex justify-between"><dt className="text-fg2">Payout if it happens</dt><dd className="font-mono text-accent">{gbp(h.payout)}</dd></div>
+          {legs.length > 1 && legs.map((l) => (
+            <div key={l.label} className="flex justify-between gap-4"><dt className="text-fg2">{l.label}</dt><dd className="font-mono">+{gbp(l.contracts)}</dd></div>
+          ))}
+          <div className="flex justify-between gap-4"><dt className="text-fg2">Routed to</dt><dd className="text-right">{venues.join(", ")}</dd></div>
+          <div className="flex justify-between"><dt className="text-fg2">Premium</dt><dd className="font-mono">{gbp(t.premium, 2)}</dd></div>
+          <div className="flex justify-between"><dt className="text-fg2">Broker fee</dt><dd className="font-mono">{gbp(t.fee, 2)}</dd></div>
+          <div className="flex justify-between"><dt className="text-fg2">{legs.length > 1 ? "Highest payout" : "Payout if it happens"}</dt><dd className="font-mono text-accent">{gbp(t.maxPayout)}</dd></div>
         </dl>
         <div className="flex items-baseline justify-between border-t border-line pt-4">
           <span className="text-fg2">Total</span>
           <span className="text-2xl font-medium">
-            {method === "GBP" ? gbp(h.totalCost, 2) : `${usdc.toLocaleString("en-GB", { maximumFractionDigits: 2, minimumFractionDigits: 2 })} USDC`}
+            {method === "GBP" ? gbp(t.cost, 2) : `${usdc.toLocaleString("en-GB", { maximumFractionDigits: 2, minimumFractionDigits: 2 })} USDC`}
           </span>
         </div>
-        <button className="btn w-full" disabled={!agree} onClick={confirm}>Place hedge</button>
+        <button className="btn w-full" disabled={!agree || placing} onClick={confirm}>{placing ? "Placing hedge" : "Place hedge"}</button>
         <p className="meta">Demo only. No payment is taken</p>
       </aside>
     </div>

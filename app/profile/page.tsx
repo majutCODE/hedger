@@ -2,17 +2,23 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
-import { EXPOSURES, REGIONS, SECTORS, type Exposure } from "@/lib/markets";
+import { EXPOSURES, DEFAULT_REVENUE, REGIONS, SECTORS, type Exposure } from "@/lib/markets";
 import { useStore } from "@/lib/store";
 
 export default function ProfilePage() {
+  const { loaded } = useStore();
+  // Mount the form once saved answers are available, so a reload never blanks them
+  return loaded ? <ProfileForm /> : <div className="min-h-[640px]" />;
+}
+
+function ProfileForm() {
   const { state, setProfile } = useStore();
   const router = useRouter();
   const p = state.profile;
   const [business, setBusiness] = useState(p?.business ?? "");
   const [sector, setSector] = useState(p?.sector ?? "Hospitality");
   const [region, setRegion] = useState(p?.region ?? "London");
-  const [revenue, setRevenue] = useState(p?.revenue ?? 600000);
+  const [revenue, setRevenue] = useState(p?.revenue ?? DEFAULT_REVENUE);
   const [exposures, setExposures] = useState<Exposure[]>(p?.exposures ?? ["weather", "wages"]);
 
   const toggle = (e: Exposure) =>
@@ -31,34 +37,35 @@ export default function ProfilePage() {
       </div>
       <div className="card space-y-6">
         <div>
-          <label className="label">Business name</label>
-          <input className="input" value={business} onChange={(e) => setBusiness(e.target.value)} placeholder="e.g. Riverside Café Ltd" />
+          <label htmlFor="business" className="label">Business name</label>
+          <input id="business" className="input" value={business} onChange={(e) => setBusiness(e.target.value)} placeholder="e.g. Riverside Café Ltd" />
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <div>
-            <label className="label">Sector</label>
-            <select className="input" value={sector} onChange={(e) => setSector(e.target.value)}>
+            <label htmlFor="sector" className="label">Sector</label>
+            <select id="sector" className="input" value={sector} onChange={(e) => setSector(e.target.value)}>
               {SECTORS.map((s) => <option key={s}>{s}</option>)}
             </select>
           </div>
           <div>
-            <label className="label">Region</label>
-            <select className="input" value={region} onChange={(e) => setRegion(e.target.value)}>
+            <label htmlFor="region" className="label">Region</label>
+            <select id="region" className="input" value={region} onChange={(e) => setRegion(e.target.value)}>
               {REGIONS.map((s) => <option key={s}>{s}</option>)}
             </select>
           </div>
         </div>
         <div>
-          <label className="label flex justify-between"><span>Annual revenue</span><span className="font-mono text-fg">£{revenue.toLocaleString("en-GB")}</span></label>
-          <input type="range" min={100000} max={10000000} step={50000} value={revenue} onChange={(e) => setRevenue(+e.target.value)} className="w-full accent-[#0f6b62]" />
+          <label htmlFor="revenue" className="label flex justify-between"><span>Annual revenue</span><span className="font-mono text-fg">£{revenue.toLocaleString("en-GB")}</span></label>
+          <input id="revenue" type="range" min={100000} max={10000000} step={50000} value={revenue} onChange={(e) => setRevenue(+e.target.value)} className="w-full accent-accent" />
         </div>
-        <div>
-          <label className="label">What could hurt your margins?</label>
+        <fieldset>
+          <legend className="label">What could hurt your margins?</legend>
           <div className="grid gap-2 md:grid-cols-2">
             {EXPOSURES.map((e) => (
               <button
                 key={e.id}
                 type="button"
+                aria-pressed={exposures.includes(e.id)}
                 onClick={() => toggle(e.id)}
                 className={`flex h-10 items-center gap-2 rounded-lg border px-3 text-left text-sm transition-colors ${exposures.includes(e.id) ? "border-accent bg-accent-soft text-fg" : "border-line text-fg2 hover:text-fg"}`}
               >
@@ -67,7 +74,7 @@ export default function ProfilePage() {
               </button>
             ))}
           </div>
-        </div>
+        </fieldset>
         <button className="btn w-full" onClick={submit} disabled={!exposures.length}>
           Show matching hedges
         </button>
