@@ -18,6 +18,7 @@ Deploys to Vercel as a standard Next.js app.
 - `lib/store.tsx` client state (profile, draft hedge, positions) in localStorage.
 - `lib/uk-map.ts` region outlines, simplified from Natural Earth (public domain).
 - `components/Simulator.tsx` drag an outcome and see loss, payout and net position.
+- `components/Backdrop.tsx` moving patterns: contours for weather and the map, banknote linework for money and policy.
 - `components/RiskMap.tsx` UK map of local events.
 - `app/` screens: landing, `/profile`, `/markets`, `/hedge/[id]`, `/checkout`, `/portfolio`.
 

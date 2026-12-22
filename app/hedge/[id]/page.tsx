@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import AnimatedNumber from "@/components/AnimatedNumber";
+import Backdrop, { patternFor } from "@/components/Backdrop";
 import OddsBar from "@/components/OddsBar";
 import Outcomes from "@/components/Outcomes";
 import Simulator from "@/components/Simulator";
@@ -73,6 +74,7 @@ function HedgeBuilder({ m }: { m: Market }) {
 
   return (
     <div className="space-y-8">
+      <Backdrop pattern={patternFor(m.category)} />
       <Link href="/markets" className="inline-flex items-center gap-2 text-sm text-fg2 hover:text-fg">
         <ArrowLeft size={16} strokeWidth={1.5} /> Marketplace
       </Link>

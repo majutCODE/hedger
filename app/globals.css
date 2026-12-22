@@ -21,6 +21,7 @@
 }
 
 body {
+  overflow-x: clip;
   background: var(--color-page);
   color: var(--color-fg);
   font-feature-settings: "tnum";
@@ -101,6 +102,24 @@ body {
 }
 .rise { animation: rise 400ms var(--ease-out) both; }
 
+/* Background patterns. Slow enough to notice only when you look for it. */
+@keyframes turn { to { rotate: 360deg; } }
+.turn { animation: turn 400s linear infinite; }
+@keyframes slide { to { translate: -480px 0; } }
+.slide { animation: slide 120s linear infinite; }
+@keyframes fade-in { from { opacity: 0; } }
+.fade-in { animation: fade-in 700ms var(--ease-out); }
+
+/* Masks keep the lines faint behind text */
+.fade-down { mask-image: linear-gradient(#000 45%, transparent); }
+.fade-ends { mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+.clear-left { mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.15) 40%, rgb(0 0 0 / 0.4)); }
+.clear-text { mask-image: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.2) 72px, rgb(0 0 0 / 0.2) 500px, #000 610px); }
+@media (width >= 48rem) {
+  .clear-left { mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.18) 45%, #000 80%); }
+  .clear-text { mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.2) 44%, #000 56%); }
+}
+
 /* Odds ticks fill left to right, like a gauge settling */
 @keyframes tick {
   from { transform: scaleY(0.3); opacity: 0; }
@@ -115,6 +134,7 @@ body {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

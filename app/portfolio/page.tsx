@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import AnimatedNumber from "@/components/AnimatedNumber";
+import Backdrop from "@/components/Backdrop";
 import OddsBar from "@/components/OddsBar";
 import { bestQuote, getMarket, gbp, sellPrice, stepQuotes } from "@/lib/markets";
 import { useStore, type Position } from "@/lib/store";
@@ -37,6 +38,7 @@ export default function PortfolioPage() {
 
   return (
     <div className="space-y-8">
+      <Backdrop pattern="banknote" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[32px] font-medium leading-tight">Portfolio</h1>

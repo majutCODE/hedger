@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
+import Backdrop from "@/components/Backdrop";
 import { EXPOSURES, DEFAULT_REVENUE, REGIONS, SECTORS, type Exposure } from "@/lib/markets";
 import { useStore } from "@/lib/store";
 
@@ -31,6 +32,7 @@ function ProfileForm() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
+      <Backdrop pattern="banknote" />
       <div>
         <h1 className="text-[32px] font-medium leading-tight">Risk profile</h1>
         <p className="mt-2 text-fg2">We use this to rank the contracts that fit your business</p>
