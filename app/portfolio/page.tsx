@@ -2,123 +2,92 @@
 import Link from "next/link";
 import { useState } from "react";
 import AnimatedNumber from "@/components/AnimatedNumber";
-import Backdrop from "@/components/Backdrop";
-import OddsBar from "@/components/OddsBar";
-import { bestQuote, getMarket, gbp, sellPrice, stepQuotes } from "@/lib/markets";
+import { Rosette } from "@/components/Guilloche";
+import Note from "@/components/Note";
+import { cap, gbp, getMarket, sellPrice, stepQuotes } from "@/lib/markets";
 import { useStore, type Position } from "@/lib/store";
 
-const date = (s: string | number) =>
-  new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-
-const COLS = "md:grid-cols-[1fr_140px_100px_100px_100px_120px]";
+const date = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 export default function PortfolioPage() {
   const { state, loaded, reset, sellPosition, showExamples } = useStore();
   const [selling, setSelling] = useState<string | null>(null);
-  if (!loaded) return <div className="min-h-[640px]" />;
+  if (!loaded) return <div className="min-h-screen" />;
 
   const row = (p: Position) => {
     const m = getMarket(p.marketId)!;
     const value = p.legs.reduce((s, l) => s + l.contracts * sellPrice(stepQuotes(m, l.strike)), 0);
     return { p, m, value, payout: p.legs.reduce((s, l) => s + l.contracts, 0) };
   };
-  const open = state.positions.filter((p) => !p.closed).map(row);
+  const open = state.positions.filter((p) => !p.closed).map(row).sort((a, b) => a.m.month.localeCompare(b.m.month));
   const closed = state.positions.filter((p) => p.closed).map(row);
   const examples = state.positions.some((p) => p.example);
-
-  const cost = open.reduce((s, r) => s + r.p.cost, 0);
-  const value = open.reduce((s, r) => s + r.value, 0);
-  const change = Math.round(value) - Math.round(cost);
-  const stats = [
-    { label: "Highest payout", v: open.reduce((s, r) => s + r.payout, 0), f: (n: number) => gbp(n), accent: true },
-    { label: "Premium paid", v: cost, f: (n: number) => gbp(n) },
-    { label: "Value if sold today", v: value, f: (n: number) => gbp(n), sub: open.length ? `${change < 0 ? "" : "+"}${gbp(change)} vs paid` : "", pos: change >= 0 },
-    { label: "Open hedges", v: open.length, f: (n: number) => String(Math.round(n)) },
-  ];
+  const sum = (f: (r: (typeof open)[number]) => number) => open.reduce((s, r) => s + f(r), 0);
+  const money = (v: number) => <AnimatedNumber value={Math.round(v)} format={(n) => gbp(Math.round(n))} />;
 
   return (
-    <div className="space-y-8">
-      <Backdrop pattern="banknote" />
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[32px] font-medium leading-tight">Portfolio</h1>
-          <p className="mt-2 text-fg2">
-            {examples ? "Example hedges for a café" : (state.profile?.business ?? "Your business")} · as of {date(Date.now())}
-          </p>
+    <>
+      <div className="field relative isolate overflow-hidden">
+        <Rosette className="absolute -right-[72%] -top-[30%] -z-10 w-[130%] text-white/45 md:-right-[8%] md:-top-[90%] md:w-[62%]" />
+        <div className="wrap py-12 md:py-20">
+          {open.length ? (
+            <>
+              <h1 className="display max-w-[15em]">If it all went wrong, {examples ? "this café" : (state.profile?.business ?? "you")} would be paid {money(sum((r) => r.payout))}</h1>
+              <p className="mt-6 max-w-[36rem] text-lg">
+                {open.length === 1 ? "One note" : `${open.length} notes`}, bought for {money(sum((r) => r.p.cost))}. Sold today, {open.length === 1 ? "it" : "they"} would fetch {money(sum((r) => r.value))}.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="display max-w-[15em]">You have nothing covered yet</h1>
+              <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+                <Link href="/markets" className="inline-flex min-h-12 items-center rounded-[4px] bg-white px-6 font-medium text-ink transition-colors hover:bg-tint">See the risks</Link>
+                {!closed.length && <button className="link py-3" onClick={showExamples}>Look at an example first</button>}
+              </div>
+            </>
+          )}
         </div>
-        <Link href="/markets" className="btn">Add a hedge</Link>
       </div>
 
-      {!state.positions.length ? (
-        <div className="card py-12 text-center">
-          <p className="font-medium">No hedges yet</p>
-          <p className="mt-1 text-fg2">Place one from the marketplace, or load an example to look around</p>
-          <button className="btn-ghost mt-6" onClick={showExamples}>Show example portfolio</button>
-        </div>
-      ) : (
-        <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-            {stats.map((s) => (
-              <div key={s.label} className="card">
-                <div className="text-sm text-fg2">{s.label}</div>
-                <div className={`mt-2 text-2xl font-medium leading-none md:text-[28px] ${s.accent ? "text-accent" : ""}`}>
-                  <AnimatedNumber value={s.v} format={s.f} />
-                </div>
-                {s.sub && <div className={`meta mt-2 ${s.pos ? "!text-pos" : "!text-neg"}`}>{s.sub}</div>}
+      <div className="wrap py-12 md:py-20">
+        {examples && <p className="mb-8 text-lg">These are example notes for a café. Buying your first one replaces them.</p>}
+        <div className="grid items-start gap-x-10 gap-y-14 lg:grid-cols-2">
+          {open.map(({ p, m, value, payout }) => (
+            <div key={p.id}>
+              <Note m={m} to={p.example ? "Riverside Café" : (state.profile?.business ?? "your business")} legs={p.legs} amount={payout} cost={p.cost} />
+              <div className="mt-4 flex items-baseline justify-between gap-x-6">
+                <p>
+                  Worth {gbp(value)} today, {Math.round(value) >= Math.round(p.cost) ? `up ${gbp(value - p.cost)}` : `down ${gbp(p.cost - value)}`}
+                  <span className="block text-fg2">Bought {date(p.opened)} with {p.settlement === "GBP" ? "pounds" : "USDC"}, through {p.venues.join(" and ")}</span>
+                </p>
+                {selling === p.id ? (
+                  <span className="flex shrink-0 flex-col gap-x-6 sm:flex-row">
+                    <button className="link min-h-11 font-medium" onClick={() => { sellPosition(p.id, value); setSelling(null); }}>Sell for {gbp(value)}</button>
+                    <button className="link min-h-11 text-fg2" onClick={() => setSelling(null)}>Keep it</button>
+                  </span>
+                ) : (
+                  <button className="link min-h-11 shrink-0" aria-label={`Sell early: ${m.title}`} onClick={() => setSelling(p.id)}>Sell early</button>
+                )}
               </div>
-            ))}
-          </div>
-
-          {open.length > 0 && (
-            <div className="overflow-hidden rounded-xl border border-line bg-card">
-              <div className={`hidden ${COLS} gap-4 border-b border-line px-6 py-3 text-sm text-fg3 md:grid`}>
-                <span>Hedge</span><span>Chance now</span><span className="text-right">Paid</span><span className="text-right">Value now</span><span className="text-right">Payout</span><span />
-              </div>
-              {open.map(({ p, m, value, payout }) => (
-                <div key={p.id} className={`grid grid-cols-3 gap-x-4 gap-y-3 border-b border-line px-5 py-4 last:border-0 ${COLS} md:items-center md:px-6`}>
-                  <div className="col-span-3 md:col-span-1">
-                    <div className="font-medium">{m.title}</div>
-                    {p.legs.length > 1 && <p className="mt-1 text-sm text-fg2">Stepped cover, {p.legs.length} levels</p>}
-                    <p className="meta mt-1">Opened {date(p.opened)} · {p.venues.join(", ")} · resolves {m.resolves} · settles in {p.settlement === "GBP" ? "GBP" : "USDC"}</p>
-                  </div>
-                  <div className="col-span-3 md:col-span-1"><OddsBar p={bestQuote(m).price} /></div>
-                  {([["Paid", p.cost, ""], ["Value now", value, value >= p.cost ? "text-pos" : "text-neg"], ["Payout", payout, "text-accent"]] as const).map(([k, v, c]) => (
-                    <div key={k} className="md:text-right">
-                      <div className="text-xs text-fg3 md:hidden">{k}</div>
-                      <span className={`font-mono text-sm ${c}`}>{gbp(v)}</span>
-                    </div>
-                  ))}
-                  <div className="col-span-3 flex gap-4 text-sm md:col-span-1 md:flex-col md:items-end md:gap-1">
-                    {selling === p.id ? (
-                      <>
-                        <button className="min-h-8 font-medium underline underline-offset-4" onClick={() => { sellPosition(p.id, value); setSelling(null); }}>Sell for {gbp(value)}</button>
-                        <button className="min-h-8 text-fg2" onClick={() => setSelling(null)}>Keep it</button>
-                      </>
-                    ) : (
-                      <button className="min-h-8 underline underline-offset-4" onClick={() => setSelling(p.id)} aria-label={`Sell ${m.title}`}>Sell early</button>
-                    )}
-                  </div>
-                </div>
-              ))}
             </div>
-          )}
+          ))}
+        </div>
 
-          {closed.length > 0 && (
-            <section>
-              <h2 className="font-medium">Sold early</h2>
-              <ul className="mt-3 rounded-xl border border-line bg-card">
-                {closed.map(({ p, m }) => (
-                  <li key={p.id} className="flex flex-wrap justify-between gap-2 border-b border-line px-5 py-4 text-sm last:border-0 md:px-6">
-                    <span>{m.title}</span>
-                    <span className="font-mono text-fg2">Paid {gbp(p.cost)}, sold for {gbp(p.closed!.proceeds)} on {date(p.closed!.date)}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
-      )}
-      <button onClick={reset} className="meta underline-offset-4 hover:underline">Reset demo data</button>
-    </div>
+        {closed.length > 0 && (
+          <section className={open.length ? "mt-16" : ""}>
+            <h2 className="text-2xl font-medium">Sold early</h2>
+            <ul className="mt-4">
+              {closed.map(({ p, m }) => (
+                <li key={p.id} className="flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-line py-4">
+                  <span>{cap(m.when)}</span>
+                  <span className="text-fg2">Paid {gbp(p.cost)}, sold for {gbp(p.closed!.proceeds)} on {date(p.closed!.date)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {state.positions.length > 0 && <button onClick={reset} className="link mt-12 py-2 text-fg2">Clear everything and start again</button>}
+      </div>
+    </>
   );
 }

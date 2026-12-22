@@ -117,5 +117,5 @@ export default function Contours({ seed = 41, paused = false, className = "" }: 
     };
   }, [seed, paused]);
 
-  return <canvas ref={ref} aria-hidden className={`pointer-events-none block h-full w-full text-accent ${className}`} />;
+  return <canvas ref={ref} aria-hidden className={`pointer-events-none block h-full w-full ${className}`} />;
 }

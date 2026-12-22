@@ -2,26 +2,23 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowRight, X } from "lucide-react";
-import Backdrop, { patternFor } from "@/components/Backdrop";
-import OddsBar from "@/components/OddsBar";
-import Sparkline from "@/components/Sparkline";
-import { bestQuote, getMarkets, gbp, history, inRegion, isFit, matchScore, REGIONS, totalLiquidity, type Category } from "@/lib/markets";
+import { Pick } from "@/components/Blanks";
+import Pattern from "@/components/Pattern";
+import { bestQuote, cap, gbp, getMarkets, inkOf, inRegion, isFit, pct, per1000, place, places, REGIONS, totalLiquidity, type Ink } from "@/lib/markets";
 import { useStore } from "@/lib/store";
 
-const CATS: { slug: string; label: string; category?: Category }[] = [
-  { slug: "", label: "All" },
-  { slug: "weather", label: "Weather", category: "Weather" },
-  { slug: "rates-fx", label: "Rates and FX", category: "Rates & FX" },
-  { slug: "policy", label: "Policy", category: "Politics & Policy" },
+const TYPES = [
+  { value: "", label: "anything" },
+  { value: "weather", label: "the weather" },
+  { value: "money", label: "money" },
+  { value: "policy", label: "policy" },
 ];
+const OLD: Record<string, string> = { "rates-fx": "money" }; // links shared before the redesign
+
+const monthName = (m: string) => new Date(`${m}-01T12:00`).toLocaleDateString("en-GB", { month: "long" });
 
 export default function MarketsPage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen" />}>
-      <Markets />
-    </Suspense>
-  );
+  return <Suspense fallback={<div className="min-h-screen" />}><Markets /></Suspense>;
 }
 
 function Markets() {
@@ -29,97 +26,81 @@ function Markets() {
   const profile = state.profile;
   const params = useSearchParams();
   const router = useRouter();
-  const cat = CATS.find((c) => c.slug === params.get("type")) ?? CATS[0];
-  const region = REGIONS.find((r) => r === params.get("region"));
+  const raw = params.get("type") ?? "";
+  const type = TYPES.find((t) => t.value === (OLD[raw] ?? raw))?.value ?? "";
+  const region = REGIONS.find((r) => r === params.get("region")) ?? "";
+  const fitsOnly = !!profile && params.get("fits") === "1";
 
-  const setFilter = (key: "type" | "region", value: string) => {
+  const set = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
     router.replace(`/markets${next.size ? `?${next}` : ""}`, { scroll: false });
   };
 
-  const markets = getMarkets()
-    .filter((m) => (!cat.category || m.category === cat.category) && inRegion(m, region))
-    .sort((a, b) => matchScore(b, profile) - matchScore(a, profile));
+  const list = getMarkets().filter((m) => (!type || inkOf(m) === type) && inRegion(m, region) && (!fitsOnly || isFit(m, profile)));
+  const months = [...new Set(list.map((m) => m.month))].sort();
+  const ink = (type || (region ? "weather" : "money")) as Ink;
 
   return (
-    <div className="space-y-8">
-      <Backdrop pattern={region && !cat.category ? "contour" : patternFor(cat.category)} />
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[32px] font-medium leading-tight">Hedge marketplace</h1>
-          <p className="mt-2 text-fg2">
-            {profile
-              ? `Ranked for ${profile.business}, ${profile.sector.toLowerCase()} in ${profile.region}`
-              : "Prices aggregated across three venues. Add a risk profile to rank them for you"}
+    <>
+      <div data-ink={ink} className="field relative isolate overflow-hidden">
+        <div aria-hidden key={ink} className="rise absolute inset-0 -z-10 text-white/45">
+          <Pattern ink={ink} seed={77} rosette="-right-[72%] -top-[60%] w-[130%] md:-right-[5%] md:-top-[90%] md:w-[60%]" />
+        </div>
+        <div className="wrap py-12 md:py-20">
+          <h1 className="display max-w-[14em]">What could cost you money in 2027</h1>
+        </div>
+      </div>
+
+      <div className="wrap pb-16 pt-8 md:pb-24 md:pt-12">
+        <div data-ink={ink} className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-4">
+          <p className="sentence">
+            Show me <Pick label="Type of risk" value={type} options={TYPES} onChange={(v) => set("type", v)} /> that could hit{" "}
+            <Pick label="Region" value={region} onChange={(v) => set("region", v)}
+              options={[{ value: "", label: "anywhere in the UK" }, ...REGIONS.map((r) => ({ value: r, label: place(r) }))]} />
           </p>
+          {profile ? (
+            <label className="flex min-h-11 cursor-pointer items-center gap-3">
+              <input type="checkbox" checked={fitsOnly} onChange={(e) => set("fits", e.target.checked ? "1" : "")} className="h-5 w-5 accent-ink" />
+              Only what fits {profile.business}
+            </label>
+          ) : (
+            <Link href="/profile" className="link">Tell us about your business to see what fits</Link>
+          )}
         </div>
-        {!profile && <Link href="/profile" className="btn-ghost">Add risk profile</Link>}
-      </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex w-fit gap-1 rounded-lg border border-line bg-card p-1 text-sm">
-          {CATS.map((c) => (
-            <button
-              key={c.slug}
-              onClick={() => setFilter("type", c.slug)}
-              aria-pressed={cat === c}
-              className={`h-8 whitespace-nowrap rounded-md px-3 transition-colors ${cat === c ? "bg-raised text-fg" : "text-fg2 hover:text-fg"}`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-        {region && (
-          <button onClick={() => setFilter("region", "")} aria-label={`Clear region ${region}`} className="flex h-10 items-center gap-2 rounded-lg border border-line bg-card px-3 text-sm">
-            {region} <X size={16} strokeWidth={1.5} className="text-fg3" />
-          </button>
-        )}
-      </div>
+        {!list.length && <p className="mt-12 text-xl">Nothing matches. <button className="link" onClick={() => router.replace("/markets")}>Show everything</button></p>}
 
-      <div className="overflow-hidden rounded-xl border border-line bg-card">
-        <div className="hidden grid-cols-[1fr_150px_130px_110px_120px] gap-4 border-b border-line px-6 py-3 text-sm text-fg3 md:grid">
-          <span>Pays £1 per contract if</span>
-          <span>Implied chance</span>
-          <span>30-day price</span>
-          <span className="text-right">Available</span>
-          <span />
-        </div>
-        {markets.map((m) => {
-          const q = bestQuote(m);
-          const fit = isFit(m, profile);
-          const elsewhere = profile && !inRegion(m, profile.region);
-          return (
-            <Link
-              key={m.id}
-              href={`/hedge/${m.id}`}
-              className="grid grid-cols-1 gap-3 border-b border-line px-6 py-4 transition-colors last:border-0 hover:bg-page md:grid-cols-[1fr_150px_130px_110px_120px] md:items-center md:gap-4"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  {fit && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" role="img" aria-label="Matches your profile" />}
-                  <span className="font-medium">{m.title}</span>
-                </div>
-                <p className="mt-1 text-sm text-fg2">{m.why}</p>
-                <p className="meta mt-1">{m.category.replace("&", "and")} · resolves {m.resolves} · {m.source}</p>
-                {elsewhere && <p className="mt-1 text-sm text-fg3">Measured in {m.regions!.join(", ")}, so it may not track your losses</p>}
-              </div>
-              <OddsBar p={q.price} />
-              <span className="hidden md:block"><Sparkline data={history(m)} /></span>
-              <span className="font-mono text-sm text-fg2 md:text-right"><span className="font-sans md:hidden">Available </span>{gbp(totalLiquidity(m) / 1000)}k</span>
-              <span className="flex items-center justify-end gap-1 text-sm text-fg2">
-                Build hedge <ArrowRight size={16} strokeWidth={1.5} />
-              </span>
-            </Link>
-          );
-        })}
+        {months.map((mo) => (
+          <section key={mo} className="mt-12 grid gap-x-12 md:mt-16 md:grid-cols-[180px_minmax(0,1fr)]">
+            <h2 className="pb-3 text-2xl font-medium tracking-[-0.01em] md:sticky md:top-6 md:self-start md:pt-5">{monthName(mo)}</h2>
+            <ul>
+              {list.filter((m) => m.month === mo).map((m) => {
+                const elsewhere = profile && !inRegion(m, profile.region);
+                return (
+                  <li key={m.id} data-ink={inkOf(m)} className="border-t border-line">
+                    <Link href={`/hedge/${m.id}`} className="group grid grid-cols-[76px_minmax(0,1fr)] gap-x-4 py-6 md:grid-cols-[120px_minmax(0,1fr)_170px] md:gap-x-8">
+                      <span className="text-4xl font-medium leading-none tracking-[-0.03em] text-ink md:text-5xl">{pct(bestQuote(m).price)}</span>
+                      <span>
+                        <span className="block text-xl leading-snug decoration-ink decoration-2 underline-offset-4 group-hover:underline md:text-2xl">{cap(m.when)}</span>
+                        <span className="mt-1 block text-fg2">{m.why}</span>
+                        {elsewhere && <span className="mt-1 block text-fg2">Measured in {places(m)}, so it may not track your losses.</span>}
+                        {!fitsOnly && isFit(m, profile) && <span className="mt-1 block font-medium text-ink">Fits {profile!.business}</span>}
+                      </span>
+                      <span className="col-start-2 mt-3 text-fg2 md:col-start-3 md:mt-0 md:text-right">
+                        <span className="text-fg">{gbp(per1000(m))} buys £1,000</span>
+                        <span className="block text-sm">{gbp(totalLiquidity(m) / 1000)}k on offer</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+        <p className="mt-12 max-w-[40rem] text-fg2">The percentage is the chance implied by the best price across three venues. Months are when the answer is due.</p>
       </div>
-      {profile && (
-        <p className="meta flex items-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Covers a risk you picked, measured where you trade
-        </p>
-      )}
-    </div>
+    </>
   );
 }
