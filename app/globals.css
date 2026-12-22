@@ -9,12 +9,12 @@
   --color-raised: #efe9df;
   --color-fg: #1f1b16;
   --color-fg2: #5e554a;
-  --color-fg3: #7b7266;
+  --color-fg3: #6b6257;
   --color-line: rgb(31 27 22 / 0.09);
   --color-accent: #0f6b62;
   --color-accent-soft: #e3efec;
-  --color-pos: #16a34a;
-  --color-neg: #dc2626;
+  --color-pos: #15803d;
+  --color-neg: #c22020;
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -35,7 +35,8 @@ body {
   border-radius: 12px;
   border: 1px solid var(--color-line);
   background: var(--color-card);
-  padding: 24px;
+  padding: 20px;
+  @media (width >= 48rem) { padding: 24px; }
 }
 @utility btn {
   display: inline-flex;
@@ -43,6 +44,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  white-space: nowrap;
   border-radius: 8px;
   background: var(--color-fg);
   padding: 0 20px;
@@ -59,6 +61,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  white-space: nowrap;
   border-radius: 8px;
   border: 1px solid var(--color-line);
   background: var(--color-card);
@@ -76,7 +79,6 @@ body {
   background: var(--color-card);
   padding: 0 12px;
   color: var(--color-fg);
-  outline: none;
   transition: border-color 150ms var(--ease-out);
   &:focus { border-color: var(--color-accent); }
 }
@@ -98,3 +100,21 @@ body {
   to { opacity: 1; transform: none; }
 }
 .rise { animation: rise 400ms var(--ease-out) both; }
+
+/* Odds ticks fill left to right, like a gauge settling */
+@keyframes tick {
+  from { transform: scaleY(0.3); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.tick { animation: tick 240ms var(--ease-out) both; }
+
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 420ms var(--ease-out) 120ms forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

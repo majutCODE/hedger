@@ -3,9 +3,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-  { href: "/profile", label: "Risk profile" },
-  { href: "/markets", label: "Marketplace" },
-  { href: "/portfolio", label: "Portfolio" },
+  { href: "/profile", label: "Risk profile", short: "Profile" },
+  { href: "/markets", label: "Marketplace", short: "Hedges" },
+  { href: "/portfolio", label: "Portfolio", short: "Portfolio" },
 ];
 
 export function Mark() {
@@ -27,14 +27,15 @@ export default function Nav() {
         <Link href="/" className="flex items-center gap-2 text-[17px] font-medium">
           <Mark /> Hedger
         </Link>
-        <div className="flex items-center gap-6 text-sm">
+        <div className="flex items-center gap-5 text-sm md:gap-6">
           {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
               className={`transition-colors ${path.startsWith(l.href) ? "text-fg" : "text-fg2 hover:text-fg"}`}
             >
-              {l.label}
+              <span className="md:hidden">{l.short}</span>
+              <span className="hidden md:inline">{l.label}</span>
             </Link>
           ))}
           <span className="hidden rounded-md border border-line px-2 py-1 font-mono text-xs text-fg3 md:inline">
