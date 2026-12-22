@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowRight, X } from "lucide-react";
+import Backdrop, { patternFor } from "@/components/Backdrop";
 import OddsBar from "@/components/OddsBar";
 import Sparkline from "@/components/Sparkline";
 import { bestQuote, getMarkets, gbp, history, inRegion, isFit, matchScore, REGIONS, totalLiquidity, type Category } from "@/lib/markets";
@@ -44,6 +45,7 @@ function Markets() {
 
   return (
     <div className="space-y-8">
+      <Backdrop pattern={region && !cat.category ? "contour" : patternFor(cat.category)} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-[32px] font-medium leading-tight">Hedge marketplace</h1>

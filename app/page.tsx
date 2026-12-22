@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, CloudRain, Landmark, Scale } from "lucide-react";
-import HeroTicket from "@/components/HeroTicket";
+import { CloudRain, Landmark, Scale } from "lucide-react";
+import Contours from "@/components/Contours";
+import { Rosette } from "@/components/Guilloche";
+import Hero from "@/components/Hero";
 import RiskMap from "@/components/RiskMap";
 
 const compare = [
@@ -26,25 +28,12 @@ const cats = [
 export default function Home() {
   return (
     <div className="space-y-24">
-      <section className="rise grid items-center gap-12 md:grid-cols-[1fr_1.05fr] md:py-8">
-        <div>
-          <p className="text-sm text-fg2">For UK small and medium businesses</p>
-          <h1 className="mt-4 text-[40px] font-medium leading-[1.06] tracking-[-0.02em] md:text-[56px] md:tracking-[-0.03em]">
-            A payout when the weather, rates or the pound turn against you
-          </h1>
-          <p className="mt-6 max-w-[36rem] text-lg leading-7 text-fg2">
-            Hedger matches your business risks to prediction-market contracts, routes your order to
-            the best price, and settles in pounds or stablecoin.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/profile" className="btn">Check my risks <ArrowRight size={16} strokeWidth={1.5} /></Link>
-            <Link href="/markets" className="btn-ghost">Browse contracts</Link>
-          </div>
-        </div>
-        <HeroTicket />
-      </section>
+      <Hero />
 
-      <section>
+      <section className="relative isolate">
+        <div aria-hidden className="fade-ends absolute -inset-y-12 left-1/2 -z-10 w-screen -translate-x-1/2 opacity-75">
+          <div className="clear-left h-full"><Contours seed={913} /></div>
+        </div>
         <h2 className="text-2xl font-medium">Risks where you trade</h2>
         <p className="mb-8 mt-2 text-fg2">Pick a region to see its local events and how likely each one is</p>
         <RiskMap />
@@ -100,7 +89,10 @@ export default function Home() {
         <h2 className="text-2xl font-medium">What you can hedge</h2>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {cats.map(({ icon: Icon, t, d, slug }) => (
-            <Link key={t} href={`/markets?type=${slug}`} className="card group transition-colors hover:border-[rgb(31_27_22/0.24)]">
+            <Link key={t} href={`/markets?type=${slug}`} className="card group relative isolate overflow-hidden transition-colors hover:border-[rgb(31_27_22/0.24)]">
+              <div aria-hidden className="clear-left absolute inset-0 -z-10 opacity-50 transition-opacity duration-500 group-hover:opacity-100">
+                {slug === "weather" ? <Contours seed={77} /> : <Rosette className="absolute -right-16 -top-16 w-56" />}
+              </div>
               <Icon size={18} strokeWidth={1.5} className="text-fg3" />
               <div className="mt-4 font-medium">{t}</div>
               <p className="mt-1 text-sm text-fg2">{d}</p>

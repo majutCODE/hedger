@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Building2, Wallet, ShieldCheck } from "lucide-react";
+import Backdrop, { patternFor, type Pattern } from "@/components/Backdrop";
 import { getMarket, gbp, totals, type Leg } from "@/lib/markets";
 import { today, useStore } from "@/lib/store";
 
@@ -12,7 +13,7 @@ export default function CheckoutPage() {
   const [method, setMethod] = useState<"GBP" | "Stablecoin">("GBP");
   const [agree, setAgree] = useState(false);
   const [placing, setPlacing] = useState(false);
-  const [done, setDone] = useState<{ title: string; payout: number; cost: number; stepped: boolean } | null>(null);
+  const [done, setDone] = useState<{ title: string; payout: number; cost: number; stepped: boolean; pattern: Pattern } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const d = state.draft;
@@ -22,19 +23,22 @@ export default function CheckoutPage() {
 
   if (done)
     return (
-      <div className="card rise mx-auto max-w-lg text-center" role="status">
-        <svg viewBox="0 0 48 48" className="mx-auto h-12 w-12" aria-hidden>
-          <circle cx="24" cy="24" r="23" className="fill-accent-soft" />
-          <path d="M15 25l6 6 12-13" pathLength={1} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="draw stroke-accent" />
-        </svg>
-        <h1 className="mt-4 text-2xl font-medium">Hedge placed</h1>
-        <p className="mt-2 text-fg2">{done.title}</p>
-        <p className="mt-4">
-          {done.stepped ? "Pays up to " : "Pays "}<span className="font-medium text-accent">{gbp(done.payout)}</span> for {gbp(done.cost, 2)}
-        </p>
-        <Link href="/portfolio" className="btn mt-6">View portfolio</Link>
-        <p className="meta mt-4">Demo only. No payment was taken</p>
-      </div>
+      <>
+        <Backdrop pattern={done.pattern} />
+        <div className="card rise mx-auto max-w-lg text-center" role="status">
+          <svg viewBox="0 0 48 48" className="mx-auto h-12 w-12" aria-hidden>
+            <circle cx="24" cy="24" r="23" className="fill-accent-soft" />
+            <path d="M15 25l6 6 12-13" pathLength={1} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="draw stroke-accent" />
+          </svg>
+          <h1 className="mt-4 text-2xl font-medium">Hedge placed</h1>
+          <p className="mt-2 text-fg2">{done.title}</p>
+          <p className="mt-4">
+            {done.stepped ? "Pays up to " : "Pays "}<span className="font-medium text-accent">{gbp(done.payout)}</span> for {gbp(done.cost, 2)}
+          </p>
+          <Link href="/portfolio" className="btn mt-6">View portfolio</Link>
+          <p className="meta mt-4">Demo only. No payment was taken</p>
+        </div>
+      </>
     );
 
   if (!d || !m)
@@ -62,7 +66,7 @@ export default function CheckoutPage() {
         settlement: method,
         opened: today(),
       });
-      setDone({ title: m.title, payout: t.maxPayout, cost: t.cost, stepped: legs.length > 1 });
+      setDone({ title: m.title, payout: t.maxPayout, cost: t.cost, stepped: legs.length > 1, pattern: patternFor(m.category) });
       window.scrollTo({ top: 0 });
     }, 700);
   };
@@ -83,6 +87,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-[1fr_360px]">
+      <Backdrop pattern={patternFor(m.category)} />
       <div className="space-y-6">
         <h1 className="text-[32px] font-medium leading-tight">Checkout</h1>
         <div className="card space-y-4">
